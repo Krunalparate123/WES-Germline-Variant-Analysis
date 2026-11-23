@@ -1,0 +1,70 @@
+
+# ==========================================
+# WES Germline Variant Analysis
+# Git ignore configuration
+# ==========================================
+
+# Raw sequencing data
+/data/raw/
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+
+# Trimmed sequencing data
+/data/trimmed/
+
+# Reference genome and indexes
+/data/ref/
+*.fa
+*.fasta
+*.fai
+*.dict
+*.amb
+*.ann
+*.bwt
+*.pac
+*.sa
+
+# Known variant databases
+/data/known/
+*.vcf.gz.tbi
+
+# ClinVar database
+/data/clinvar/
+
+# Alignment files
+*.bam
+*.bai
+
+# Large intermediate results
+/results/align/
+results/variants/
+results/annotated/
+results/fastqc/
+results/fastqc_trimmed/
+results/fastp/
+
+# Logs and temporary files
+/logs/
+*.tmp
+*.temp
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Variant files and indexes
+*.vcf
+*.vcf.gz
+*.vcf.gz.csi
+*.bcf
+*.bcf.csi
+
+# Original IGV screenshots (copies are in docs/images/)
+/results/IGV_validation/
