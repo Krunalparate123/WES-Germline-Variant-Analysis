@@ -467,13 +467,13 @@ Some final variants carried a ClinVar identifier but no clinical significance, a
 ## 🖼️ IGV Visual Validation
 
 ### Homozygous variant
-![Homozygous variant](docs/images/igv_homozygous.png)
+![Homozygous variant](docs/images/01_homozygous_C_G.png.png)
 
 ### Heterozygous variant
-![Heterozygous variant](docs/images/igv_heterozygous.png)
+![Heterozygous variant](docs/images/02_heterozygous_G_A.png.png)
 
 ### BAM coverage and read alignment
-![BAM coverage](docs/images/bam_coverage.png)
+![BAM coverage](docs/images/03_BAM_coverage_reads.png.png)
 
 ---
 
