@@ -1,394 +1,563 @@
-# WES Germline Variant Analysis Pipeline
+# 🧬 WES-Germline-Variant-Analysis 🧬
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Domain-Bioinformatics-blue" />
-  <img src="https://img.shields.io/badge/Analysis-Germline%20Variant%20Calling-green" />
-  <img src="https://img.shields.io/badge/Reference-GRCh37-orange" />
-  <img src="https://img.shields.io/badge/Platform-Linux-lightgrey" />
-</p>
+**Whole-exome germline variant calling on NA12878 (chromosome 22, GRCh37) using BWA, GATK4, BCFtools and ClinVar**
 
-## 1. Project Overview
+![Linux](https://img.shields.io/badge/Linux-Ubuntu%20WSL-orange)
+![GATK](https://img.shields.io/badge/GATK-4.x-blue)
+![BWA](https://img.shields.io/badge/BWA--MEM-alignment-green)
+![BCFtools](https://img.shields.io/badge/BCFtools-VCF%20processing-purple)
+![ClinVar](https://img.shields.io/badge/ClinVar-annotation-red)
+![NGS](https://img.shields.io/badge/NGS-WES-lightgrey)
 
-This project demonstrates an educational Whole-Exome Sequencing (WES) germline variant analysis workflow using the NA12878 reference sample.
+---
 
-The analysis focuses on a selected region of human chromosome 22 using the GRCh37 reference genome.
+## 📌 Overview
 
-The main objective was to understand and implement the major stages of genomic data processing, including sequencing quality control, read trimming, reference alignment, BAM processing, base quality score recalibration, germline variant calling, variant filtering, normalisation, and ClinVar annotation.
+An end-to-end, educational **germline whole-exome sequencing (WES)** pipeline that follows the logic of the GATK Best Practices workflow. Paired-end reads of the reference sample **NA12878** from a selected region of **chromosome 22 (GRCh37)** are quality-checked, trimmed, aligned, cleaned, recalibrated, used for variant calling, filtered, normalised and annotated with ClinVar. Selected variants are inspected visually in IGV.
 
-The workflow was performed using commonly used bioinformatics tools in a Linux Ubuntu environment.
+The pipeline is executed with Bash commands in a Linux (Ubuntu on WSL) environment. All tools are installed in one conda environment.
 
-## 2. Project Objectives
+> ⚠️ NA12878 is a healthy reference individual. The aim of this project is to **understand and demonstrate the workflow**, not to find a disease. This is **not** a clinical test.
 
-- Perform quality assessment of raw sequencing reads.
-- Remove low-quality bases and adapter contamination.
-- Align paired-end sequencing reads against a reference genome.
-- Process and assess BAM alignment files.
-- Identify duplicate reads and perform base quality score recalibration.
-- Identify germline SNPs and INDELs.
-- Apply variant quality filtering and normalisation.
-- Annotate candidate variants using ClinVar.
-- Visually inspect selected variants using Integrative Genomics Viewer (IGV).
+---
 
-## 3. Dataset Information
+## 🎯 Objectives
 
-| Parameter | Details |
+- Prepare paired-end sequencing reads for a selected genomic region.
+- Assess raw read quality and remove low-quality bases and adapters.
+- Align reads against the GRCh37 chromosome 22 reference.
+- Sort, index, deduplicate and quality-check BAM files.
+- Perform Base Quality Score Recalibration (BQSR).
+- Call germline SNPs and INDELs with GATK HaplotypeCaller (GVCF mode).
+- Apply hard filters, genotype filters and normalisation.
+- Annotate variants with ClinVar and interpret clinical significance carefully.
+- Visually validate selected variants in IGV.
+- Report quality-control metrics and honest limitations.
+
+---
+
+## 🧬 Dataset Information
+
+| Parameter | Description |
 |---|---|
-| Sample | NA12878 |
+| Sample | NA12878 (1000 Genomes, CEU) |
 | Analysis type | Germline variant analysis |
-| Reference genome | GRCh37 |
-| Chromosome | 22 |
-| Analysed region | 22:24,000,000–30,200,000 |
-| Region size | Approximately 6.2 Mb |
-| Sequencing data | Paired-end reads |
-| Input data | Regional BAM-derived FASTQ files |
+| Reference genome | GRCh37 (Ensembl release 87), contig named `22` |
+| Region analysed | 22:24,000,000–30,200,000 (about 6.2 Mb) |
+| Sequencing layout | Paired-end, 76 bp reads |
+| Input format | FASTQ (reconstructed from a regional BAM) |
+| Known sites | dbSNP b151 (chr22 region) |
+| Annotation database | ClinVar (GRCh37 VCF) |
 | Operating system | Ubuntu Linux (WSL) |
 
-## 4. WES Analysis Workflow
+---
 
-The project followed these major analysis stages:
-
-1. Raw sequencing data preparation
-2. Quality control using FastQC
-3. Read trimming using fastp
-4. Read alignment using BWA-MEM
-5. BAM sorting and indexing using SAMtools
-6. Duplicate marking using GATK MarkDuplicates
-7. Alignment quality assessment
-8. Base Quality Score Recalibration (BQSR)
-9. Germline variant calling using GATK HaplotypeCaller
-10. Genotyping using GATK GenotypeGVCFs
-11. SNP and INDEL separation and filtering
-12. Variant normalisation using BCFtools
-13. Variant annotation using ClinVar
-14. Visual inspection using IGV
-
-## 5. Workflow Diagram
-
-The following diagram illustrates the major stages of the germline variant analysis workflow.
-
-```mermaid
-flowchart TD
-    A["Input Data<br/>NA12878 Paired-End FASTQ"] --> B["Quality Control<br/>FastQC"]
-    B --> C["Read Trimming<br/>fastp"]
-    C --> D["Read Alignment<br/>BWA-MEM"]
-    D --> E["BAM Sorting and Indexing<br/>SAMtools"]
-    E --> F["Duplicate Marking<br/>GATK MarkDuplicates"]
-    F --> G["Alignment Quality Assessment<br/>SAMtools and GATK"]
-    G --> H["Base Quality Score Recalibration<br/>GATK BaseRecalibrator"]
-    H --> I["Apply Recalibration<br/>GATK ApplyBQSR"]
-    I --> J["Variant Calling<br/>GATK HaplotypeCaller"]
-    J --> K["Genotyping<br/>GATK GenotypeGVCFs"]
-    K --> L["SNP and INDEL Separation<br/>GATK SelectVariants"]
-    L --> M["Variant Quality Filtering<br/>GATK VariantFiltration"]
-    M --> N["Variant Merging and Normalisation<br/>GATK and BCFtools"]
-    N --> O["Variant Annotation<br/>ClinVar"]
-    O --> P["Visual Review<br/>IGV"]
-    P --> Q["Final Outputs<br/>Annotated VCF and TSV"]
-```
-
-## 6. Tools and Technologies
+## ⚙️ Tools and Technologies
 
 | Tool | Application |
 |---|---|
-| Linux / Ubuntu | Command-line environment |
-| FastQC | Sequencing quality assessment |
-| fastp | Read trimming and filtering |
-| BWA-MEM | Sequence alignment |
-| SAMtools | BAM sorting, indexing and alignment statistics |
-| GATK | Duplicate marking, BQSR and variant calling |
-| BCFtools | Variant filtering, normalisation and statistics |
-| ClinVar | Clinical variant annotation resource |
-| dbSNP | Known variant database |
+| Linux / Bash | Command-line workflow execution |
+| Conda (Miniforge) | Tool installation and environment management |
+| FastQC / MultiQC | Read quality assessment and reporting |
+| fastp | Adapter trimming and read filtering |
+| BWA-MEM | Alignment to reference |
+| SAMtools | BAM sorting, indexing, statistics, depth |
+| GATK4 (Picard tools) | MarkDuplicates, BQSR, HaplotypeCaller, GenotypeGVCFs, filtering |
+| BCFtools / Tabix | VCF filtering, normalisation, annotation, statistics |
+| dbSNP | Known variant sites for BQSR and rs IDs |
+| ClinVar | Clinical variant annotation |
 | IGV | Visual inspection of alignments and variants |
-| Bash | Command-line workflow execution |
 
-## 7. Quality Control and Read Trimming
+---
 
-### FastQC
+## 🔬 Pipeline Workflow
 
-FastQC was used to evaluate raw sequencing reads based on:
+```
+FASTQ reads (R1 + R2)
+ | FastQC               raw read quality check
+ | fastp                adapter and low-quality base trimming
+ | BWA-MEM              alignment to chr22 reference
+ | samtools sort/index  coordinate sorting
+ | GATK MarkDuplicates  flag PCR duplicates
+ | QC metrics           flagstat, alignment metrics, depth
+ | GATK BaseRecalibrator + ApplyBQSR   base quality recalibration
+ | GATK HaplotypeCaller (-ERC GVCF)    per-site variant evidence
+ | GATK GenotypeGVCFs   raw genotyped VCF
+ | GATK SelectVariants  split SNPs and INDELs
+ | GATK VariantFiltration   hard filters
+ | GATK MergeVcfs, bcftools view/norm   PASS + DP/GQ filter + normalise
+ | Variant statistics   CollectVariantCallingMetrics, bcftools stats
+ | bcftools annotate    ClinVar fields
+ | Table + IGV          final interpretation
+```
 
-- Per-base sequence quality
-- Per-sequence quality scores
-- GC content
-- Sequence length distribution
-- Adapter content
-- Sequence duplication levels
+---
 
-The raw reads were 76 bp long. Quality reduction towards the 3′ end was observed, particularly in read 2.
+## 🚀 Installation and Execution
 
-### fastp
+### 1. Install tools (conda)
 
-fastp was used to trim low-quality bases and filter sequencing reads before alignment.
+```bash
+# Miniforge (only if conda is not installed)
+U=https://github.com/conda-forge/miniforge/releases/latest/download
+wget $U/Miniforge3-Linux-x86_64.sh
+bash Miniforge3-Linux-x86_64.sh
 
-**Trimming parameters included:**
+# Create the environment
+conda create -n wes -c conda-forge -c bioconda \
+    gatk4 bwa samtools bcftools tabix fastqc fastp multiqc
+conda activate wes
 
-- Qualified quality threshold: Q20
-- Sliding window size: 4
-- Mean window quality: Q20
-- Minimum read length: 30 bp
-- Paired-end adapter detection enabled
+gatk --version
+samtools --version | head -1
+bcftools --version | head -1
+```
 
-### Trimming Results
+| Parameter | Meaning |
+|---|---|
+| `-n wes` | Name of the environment |
+| `-c conda-forge -c bioconda` | Channels used to download the tools |
+
+### 2. Create the project folders
+
+```bash
+mkdir -p /mnt/d/WES_Project && cd /mnt/d/WES_Project
+mkdir -p data/raw data/ref data/known data/clinvar scripts logs
+mkdir -p results/fastqc results/trimmed results/align results/variants results/annotated
+```
+
+### 3. Run the pipeline
+
+Run every command from inside `/mnt/d/WES_Project` with `conda activate wes` active. The commands are listed step by step below and collected in `scripts/`.
+
+---
+
+## 🧪 Pipeline Methodology and Commands
+
+### Step 1: Reference genome (GRCh37, chromosome 22)
+
+```bash
+E=https://ftp.ensembl.org/pub/grch37/release-87/fasta/homo_sapiens/dna
+wget -O data/ref/chr22.fa.gz $E/Homo_sapiens.GRCh37.dna.chromosome.22.fa.gz
+gunzip data/ref/chr22.fa.gz
+```
+
+Reads, reference, dbSNP and ClinVar must all use **GRCh37** and the contig name **`22`** (not `chr22`).
+
+### Step 2: Prepare regional FASTQ files from the NA12878 exome BAM
+
+```bash
+BASE=ftp://ftp.1000genomes.ebi.ac.uk/vol1/ftp/phase3/data/NA12878/exome_alignment
+FILE=NA12878.mapped.ILLUMINA.bwa.CEU.exome.20121211.bam
+
+samtools view -b -h $BASE/$FILE 22:24000000-30200000 -o data/raw/NA12878_chr22.bam
+samtools sort -n -o data/raw/NA12878_chr22.nsort.bam data/raw/NA12878_chr22.bam
+samtools fastq -F 0x900 -n \
+    -1 data/raw/NA12878_chr22_R1.fastq.gz -2 data/raw/NA12878_chr22_R2.fastq.gz \
+    -0 /dev/null -s /dev/null data/raw/NA12878_chr22.nsort.bam
+```
+
+| Parameter | Meaning |
+|---|---|
+| `view -b -h` | Output BAM, include header |
+| `22:24000000-30200000` | Region to extract (uses the BAM index) |
+| `sort -n` | Sort by read name so mates sit together |
+| `fastq -F 0x900` | Drop secondary and supplementary alignments |
+| `-1` / `-2` | Output R1 / R2 |
+| `-0 /dev/null -s /dev/null` | Discard unpaired reads |
+
+### Step 3: Raw read quality control
+
+```bash
+fastqc -t 2 data/raw/NA12878_chr22_R1.fastq.gz data/raw/NA12878_chr22_R2.fastq.gz \
+    -o results/fastqc
+```
+
+Assessed: per-base quality, per-sequence quality, GC content, length distribution, adapter content, duplication levels. Raw reads were 76 bp with quality reduction towards the 3′ end, particularly in read 2.
+
+### Step 4: Trimming and filtering with fastp
+
+```bash
+fastp \
+    -i data/raw/NA12878_chr22_R1.fastq.gz -I data/raw/NA12878_chr22_R2.fastq.gz \
+    -o results/trimmed/NA12878_R1.trim.fq.gz -O results/trimmed/NA12878_R2.trim.fq.gz \
+    --detect_adapter_for_pe \
+    -q 20 \
+    --cut_right --cut_right_window_size 4 --cut_right_mean_quality 20 \
+    -l 30 \
+    -h results/trimmed/fastp.html -j results/trimmed/fastp.json 2> logs/fastp.log
+```
+
+| Parameter | Value |
+|---|---|
+| Qualified base quality (`-q`) | Q20 |
+| Sliding window | 4 bases, mean quality Q20 |
+| Minimum read length (`-l`) | 30 bp |
+| Paired-end adapter detection | Enabled |
+
+### Step 5: Reference indexing
+
+```bash
+bwa index data/ref/chr22.fa
+samtools faidx data/ref/chr22.fa
+gatk CreateSequenceDictionary -R data/ref/chr22.fa
+```
+
+### Step 6: dbSNP known sites (chr22 region)
+
+```bash
+D=https://ftp.ncbi.nlm.nih.gov/snp/organisms/human_9606_b151_GRCh37p13/VCF/GATK
+bcftools view -r 22:24000000-30200000 $D/00-All.vcf.gz \
+    | bcftools annotate -x INFO -Oz -o data/known/dbsnp_chr22.vcf.gz
+bcftools index -t data/known/dbsnp_chr22.vcf.gz
+```
+
+### Step 7: Alignment with BWA-MEM and sorting
+
+```bash
+R1=results/trimmed/NA12878_R1.trim.fq.gz
+R2=results/trimmed/NA12878_R2.trim.fq.gz
+RG='@RG\tID:NA12878_L1\tSM:NA12878\tPL:ILLUMINA\tLB:exome1\tPU:NA12878_L1'
+
+bwa mem -t 4 -R "$RG" data/ref/chr22.fa $R1 $R2 2> logs/bwa.log \
+    | samtools sort -@ 2 -o results/align/NA12878.sorted.bam -
+samtools index results/align/NA12878.sorted.bam
+```
+
+| Parameter | Meaning |
+|---|---|
+| `-t 4` | CPU threads |
+| `-R "$RG"` | Read group: ID (lane), SM (sample), PL (platform), LB (library), PU (unit) |
+| `sort -@ 2` | Extra sorting threads |
+
+### Step 8: Mark duplicates
+
+```bash
+gatk --java-options "-Xmx3g" MarkDuplicates \
+    -I results/align/NA12878.sorted.bam \
+    -O results/align/NA12878.dedup.bam \
+    -M results/align/NA12878.dup_metrics.txt \
+    --CREATE_INDEX true
+```
+
+Duplicates are **marked** (flag 1024), not removed.
+
+### Step 9: Alignment quality control
+
+```bash
+samtools flagstat results/align/NA12878.dedup.bam | tee results/align/flagstat.txt
+gatk CollectAlignmentSummaryMetrics -R data/ref/chr22.fa \
+    -I results/align/NA12878.dedup.bam -O results/align/align_metrics.txt
+samtools depth -r 22:24000000-30200000 results/align/NA12878.dedup.bam \
+    | awk '{n++; s+=$3; if($3>=10) t++} END{print "bases with reads:",n,
+    "mean depth:",s/n, "percent >=10x:", 100*t/n}'
+```
+
+### Step 10: Base Quality Score Recalibration (BQSR)
+
+```bash
+gatk --java-options "-Xmx3g" BaseRecalibrator \
+    -R data/ref/chr22.fa -I results/align/NA12878.dedup.bam \
+    --known-sites data/known/dbsnp_chr22.vcf.gz \
+    -L 22:24000000-30200000 \
+    -O results/align/NA12878.recal.table
+
+gatk --java-options "-Xmx3g" ApplyBQSR \
+    -R data/ref/chr22.fa -I results/align/NA12878.dedup.bam \
+    --bqsr-recal-file results/align/NA12878.recal.table \
+    -L 22:24000000-30200000 \
+    -O results/align/NA12878.recal.bam
+```
+
+| Parameter | Meaning |
+|---|---|
+| `--known-sites` | Positions ignored while learning sequencer errors |
+| `-L` | Restrict work to the analysed region |
+| `--bqsr-recal-file` | Recalibration table applied to the BAM |
+
+### Step 11: Variant calling with HaplotypeCaller (GVCF mode)
+
+```bash
+gatk --java-options "-Xmx3g" HaplotypeCaller \
+    -R data/ref/chr22.fa -I results/align/NA12878.recal.bam \
+    -L 22:24000000-30200000 -ERC GVCF \
+    -O results/variants/NA12878.g.vcf.gz
+```
+
+`-ERC GVCF` also records "no variant" blocks, so more samples can be added later.
+
+### Step 12: Genotyping with GenotypeGVCFs
+
+```bash
+gatk --java-options "-Xmx3g" GenotypeGVCFs \
+    -R data/ref/chr22.fa -V results/variants/NA12878.g.vcf.gz \
+    -D data/known/dbsnp_chr22.vcf.gz -L 22:24000000-30200000 \
+    -O results/variants/NA12878.raw.vcf.gz
+```
+
+### Step 13: Separate SNPs and INDELs
+
+```bash
+gatk SelectVariants -R data/ref/chr22.fa -V results/variants/NA12878.raw.vcf.gz \
+    --select-type-to-include SNP -O results/variants/NA12878.snp.vcf.gz
+gatk SelectVariants -R data/ref/chr22.fa -V results/variants/NA12878.raw.vcf.gz \
+    --select-type-to-include INDEL -O results/variants/NA12878.indel.vcf.gz
+```
+
+### Step 14: Hard filtering (VariantFiltration)
+
+```bash
+# SNPs
+gatk VariantFiltration -R data/ref/chr22.fa -V results/variants/NA12878.snp.vcf.gz \
+    --filter-name "QD2"       --filter-expression "QD < 2.0" \
+    --filter-name "QUAL30"    --filter-expression "QUAL < 30.0" \
+    --filter-name "SOR3"      --filter-expression "SOR > 3.0" \
+    --filter-name "FS60"      --filter-expression "FS > 60.0" \
+    --filter-name "MQ40"      --filter-expression "MQ < 40.0" \
+    --filter-name "MQRS-12.5" --filter-expression "MQRankSum < -12.5" \
+    --filter-name "RPRS-8"    --filter-expression "ReadPosRankSum < -8.0" \
+    -O results/variants/NA12878.snp.filt.vcf.gz
+
+# INDELs
+gatk VariantFiltration -R data/ref/chr22.fa -V results/variants/NA12878.indel.vcf.gz \
+    --filter-name "QD2"     --filter-expression "QD < 2.0" \
+    --filter-name "QUAL30"  --filter-expression "QUAL < 30.0" \
+    --filter-name "FS200"   --filter-expression "FS > 200.0" \
+    --filter-name "SOR10"   --filter-expression "SOR > 10.0" \
+    --filter-name "RPRS-20" --filter-expression "ReadPosRankSum < -20.0" \
+    -O results/variants/NA12878.indel.filt.vcf.gz
+```
+
+| Annotation | Meaning |
+|---|---|
+| QD | Quality divided by depth |
+| QUAL | Variant confidence |
+| SOR / FS | Strand bias |
+| MQ | Mapping quality of reads |
+| MQRankSum / ReadPosRankSum | ALT reads map worse, or sit only at read ends |
+
+Single-sample data is too small for VQSR, so GATK-recommended hard filters were used.
+
+### Step 15: Merge, keep PASS, genotype filter, normalise
+
+```bash
+gatk MergeVcfs -I results/variants/NA12878.snp.filt.vcf.gz \
+    -I results/variants/NA12878.indel.filt.vcf.gz \
+    -O results/variants/NA12878.filtered.vcf.gz
+
+bcftools view -f PASS -i 'FORMAT/DP>=10 && FORMAT/GQ>=20' -Ou \
+    results/variants/NA12878.filtered.vcf.gz \
+    | bcftools norm -f data/ref/chr22.fa -m -any -Oz \
+    -o results/variants/NA12878.final.vcf.gz
+bcftools index -t results/variants/NA12878.final.vcf.gz
+```
+
+| Parameter | Meaning |
+|---|---|
+| `-f PASS` | Keep variants that passed all filters |
+| `-i 'FORMAT/DP>=10 && FORMAT/GQ>=20'` | Keep genotypes with at least 10 reads and GQ of at least 20 |
+| `norm -f ref -m -any` | Left-align indels, split multi-allelic sites |
+
+### Step 16: Variant statistics
+
+```bash
+gatk CollectVariantCallingMetrics -I results/variants/NA12878.final.vcf.gz \
+    --DBSNP data/known/dbsnp_chr22.vcf.gz -SD data/ref/chr22.dict \
+    -O results/variants/NA12878.final
+bcftools stats results/variants/NA12878.final.vcf.gz > results/variants/stats.txt
+```
+
+### Step 17: ClinVar annotation
+
+```bash
+bcftools view -r 22:24000000-30200000 -Oz -o data/clinvar/clinvar_chr22.vcf.gz \
+    https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh37/clinvar.vcf.gz
+bcftools index -t data/clinvar/clinvar_chr22.vcf.gz
+date      # note the ClinVar download date
+
+bcftools annotate -a data/clinvar/clinvar_chr22.vcf.gz \
+    -c ID,INFO/CLNSIG,INFO/CLNDN,INFO/CLNREVSTAT,INFO/GENEINFO,INFO/MC \
+    -Oz -o results/annotated/NA12878.clinvar.vcf.gz \
+    results/variants/NA12878.final.vcf.gz
+bcftools index -t results/annotated/NA12878.clinvar.vcf.gz
+```
+
+| Field | Meaning |
+|---|---|
+| CLNSIG | Clinical significance |
+| CLNDN | Associated disease |
+| CLNREVSTAT | Review status (star level) |
+| GENEINFO | Gene |
+
+### Step 18: Readable annotation table
+
+```bash
+printf "CHROM\tPOS\tREF\tALT\tCLINVAR_ID\tGENE\tCLNSIG\tDISEASE\tREVIEW\tGT\n" \
+    > results/annotated/NA12878_table.tsv
+Q='%CHROM\t%POS\t%REF\t%ALT\t%ID\t%INFO/GENEINFO'
+Q="$Q"'\t%INFO/CLNSIG\t%INFO/CLNDN\t%INFO/CLNREVSTAT\t[%GT]\n'
+bcftools query -f "$Q" results/annotated/NA12878.clinvar.vcf.gz \
+    >> results/annotated/NA12878_table.tsv
+```
+
+### Step 19: Visual validation in IGV
+
+1. Genomes → Load Genome from File → `data/ref/chr22.fa`
+2. File → Load from File → `results/align/NA12878.recal.bam`
+3. File → Load from File → `results/annotated/NA12878.clinvar.vcf.gz`
+4. Type a variant position (for example `22:29091840`) in the locus box.
+
+A heterozygous variant shows the alternate base in about half of the reads, and a homozygous variant in nearly all reads.
+
+---
+
+## 📊 Results
+
+### Quality control and trimming
 
 | Metric | Result |
-|---|---:|
+|---|---|
 | Reads before filtering | 543,568 |
 | Reads after filtering | 461,808 |
 | After-filter Q20 | 97.86% |
 | After-filter Q30 | 88.32% |
 | Retained read pairs | 230,904 |
-| Mean R1 length | 71 bp |
-| Mean R2 length | 69 bp |
+| Mean R1 / R2 length | 71 bp / 69 bp |
 
-The trimmed reads were used for downstream alignment.
-
-## 8. Read Alignment and BAM Processing
-
-### BWA-MEM
-
-BWA-MEM was used to align trimmed paired-end reads against the GRCh37 chromosome 22 reference sequence.
-
-### SAMtools
-
-SAMtools was used for:
-
-- BAM sorting
-- BAM indexing
-- Alignment statistics
-- Read depth assessment
-
-### GATK MarkDuplicates
-
-GATK MarkDuplicates was used to identify duplicate sequencing reads.
-
-### Duplicate Marking Results
+### Alignment and duplicates
 
 | Metric | Result |
-|---|---:|
+|---|---|
 | Read pairs examined | 230,715 |
 | Duplicate read pairs | 16,720 |
-| Estimated duplication percentage | 7.26% |
-
-Duplicates were marked rather than physically removed.
-
-### Alignment Quality Results
-
-| Metric | Result |
-|---|---:|
-| BWA mapping rate | Approximately 99.96% |
-| Properly paired reads | Approximately 99.66% |
-| Mean read length | Approximately 70.81 bp |
+| Estimated duplication | 7.26% |
+| BWA mapping rate | about 99.96% |
+| Properly paired reads | about 99.66% |
+| Mean read length | about 70.81 bp |
 | Mean depth over covered positions | 5.62× |
 
-The mapping percentage applies to alignment against the chromosome 22-only reference and should not be interpreted as a genome-wide mapping rate.
+The mapping rate refers to alignment against a chromosome 22-only reference and is not a genome-wide mapping rate.
 
-## 9. Base Quality Score Recalibration (BQSR)
+### Variants
 
-GATK BaseRecalibrator and ApplyBQSR were used to model and apply base quality score recalibration.
+| Stage | SNPs | INDELs | Total |
+|---|---|---|---|
+| Raw genotyped VCF | 3,162 | 351 | 3,514 records |
+| After hard filters (PASS) | 3,019 | 349 | 3,368 |
+| Final (PASS + DP ≥ 10 + GQ ≥ 20 + normalised) | 229 | 23 | 253 records |
 
-A compatible chromosome 22 dbSNP known-sites resource was used during recalibration.
+The separated raw SNP + INDEL count (3,513) differs by one record from the raw VCF count (3,514), and the final SNP + INDEL counts (252) differ by one from the 253 records. These differences are reported as caveats and not assumed away.
 
-The recalibrated BAM file was used as input for downstream variant calling.
-
-## 10. Germline Variant Calling
-
-### GATK HaplotypeCaller
-
-GATK HaplotypeCaller was used in GVCF mode to identify candidate variants.
-
-### GATK GenotypeGVCFs
-
-GenotypeGVCFs was used to generate genotyped variant calls from the GVCF.
-
-### Raw Variant Results
-
-The raw genotyped VCF contained:
-
-**3,514 variant records.**
-
-## 11. SNP and INDEL Separation
-
-GATK SelectVariants was used to separate SNPs and INDELs.
-
-| Variant Category | Count |
-|---|---:|
-| SNPs | 3,162 |
-| INDELs | 351 |
-| Total separated records | 3,513 |
-
-The separated count differs by one record from the raw VCF count.
-
-## 12. Variant Quality Filtering
-
-GATK VariantFiltration was used to apply quality-based filtering criteria separately to SNPs and INDELs.
-
-### SNP filtering criteria
-
-- QD < 2.0
-- QUAL < 30.0
-- SOR > 3.0
-- FS > 60.0
-- MQ < 40.0
-- MQRankSum < -12.5
-- ReadPosRankSum < -8.0
-
-### INDEL filtering criteria
-
-- QD < 2.0
-- QUAL < 30.0
-- FS > 200.0
-- SOR > 10.0
-- ReadPosRankSum < -20.0
-
-### Filtering Results
-
-| Variant Category | PASS Records |
-|---|---:|
-| SNPs | 3,019 |
-| INDELs | 349 |
-| Total | 3,368 |
-
-The INDEL ReadPosRankSum annotation was unavailable for some records, so that particular filter could not be evaluated for those records.
-
-## 13. Variant Normalisation
-
-GATK MergeVcfs was used to combine filtered SNP and INDEL files.
-
-BCFtools was then used to:
-
-- Retain PASS variants
-- Apply genotype depth threshold (DP >= 10)
-- Apply genotype quality threshold (GQ >= 20)
-- Normalise variant representation against the reference genome
-
-**Final output:** `NA12878.final.vcf.gz`
-
-The final normalised VCF contained 253 records.
-
-## 14. Variant Statistics
-
-Variant statistics were collected using GATK CollectVariantCallingMetrics and BCFtools stats.
-
-### BCFtools Results
+### Additional metrics (add from your own output files)
 
 | Metric | Result |
-|---|---:|
-| Total VCF records | 253 |
-| SNPs | 229 |
-| INDELs | 23 |
-| MNPs | 0 |
-| Other variants | 0 |
-| Multiallelic sites | 0 |
+|---|---|
+| Ti/Tv ratio | _add from `stats.txt`_ |
+| Het/hom ratio | _add from CollectVariantCallingMetrics_ |
+| dbSNP overlap (PCT_DBSNP) | _add from CollectVariantCallingMetrics_ |
+| ClinVar download date | _add output of `date`_ |
+| Variants with ClinVar classification | _add count_ |
 
-The SNP and INDEL counts do not sum to the total record count. This difference is retained as a reporting caveat rather than assuming that all records belong to one of these two categories.
+### ClinVar interpretation
 
-## 15. Variant Annotation Using ClinVar
+Some final variants carried a ClinVar identifier but no clinical significance, and others were classified (for example Benign). A missing classification does not mean a variant is benign or pathogenic. Classifications must be read together with review status and supporting evidence (gnomAD frequency, protein effect, gene–disease mechanism).
 
-ClinVar was used as a reference resource to retrieve available annotations for the final candidate variant set.
+---
 
-The annotation table contains fields such as:
+## 🖼️ IGV Visual Validation
 
-- Chromosome
-- Position
-- Reference allele
-- Alternate allele
-- ClinVar identifier
-- Gene information
-- Clinical significance
-- Associated disease information
-- Review status
-- Genotype
+Screenshots of a homozygous variant, a heterozygous variant and BAM coverage are stored in `docs/images/`.
 
-Some variants had identifiers but no clinical significance annotation. Other variants had available classifications, including Benign.
+---
 
-A missing ClinVar classification does not mean that a variant is benign or pathogenic. Clinical classifications should be interpreted with supporting evidence and review status.
+## 📂 Repository Structure
 
-## 16. IGV Visual Validation
-
-Selected variants and sequencing alignments were visually inspected using Integrative Genomics Viewer (IGV).
-
-### Homozygous Variant Example
-
-![Homozygous variant](docs/images/01_homozygous_C_G.png.png)
-
-### Heterozygous Variant Example
-
-![Heterozygous variant](docs/images/02_heterozygous_G_A.png.png)
-
-### BAM Coverage and Read Alignment
-
-![BAM coverage](docs/images/03_BAM_coverage_reads.png.png)
-
-These screenshots demonstrate visual inspection of selected variant positions, genotype examples, and read-level coverage.
-
-## 17. Repository Structure
-
-```text
+```
 WES-Germline-Variant-Analysis/
 │
 ├── README.md
 ├── .gitignore
 │
-├── scripts/
+├── scripts/                 # pipeline commands / shell scripts
 │
 ├── docs/
 │   ├── workflow_diagram.md
 │   ├── project_documentation.md
 │   ├── results_summary.md
-│   ├── images/
+│   ├── images/              # IGV screenshots, workflow diagram
 │   └── results_summary/
 │
-└── results/
-    └── Selected reports and analysis summaries
+└── results/                 # selected reports and small tables only
 ```
 
-## 18. Key Learning Outcomes
+Large files (FASTQ, BAM, GVCF, reference, ClinVar and dbSNP downloads) are excluded using `.gitignore`.
 
-- Understanding the WES germline analysis workflow.
+---
+
+## 🔍 Key Learning Outcomes
+
+- Understanding the germline WES workflow end to end.
 - Handling FASTQ, BAM, GVCF and VCF files.
-- Performing sequencing quality control and read trimming.
-- Understanding sequence alignment and BAM processing.
-- Applying duplicate marking and base quality score recalibration.
-- Performing germline variant calling.
-- Applying SNP and INDEL filtering.
-- Normalising genetic variants.
+- Quality control and trimming of sequencing reads.
+- Alignment, BAM processing, duplicate marking and BQSR.
+- GATK HaplotypeCaller (GVCF mode) and GenotypeGVCFs.
+- SNP and INDEL hard filtering and variant normalisation.
 - Working with ClinVar and dbSNP resources.
-- Inspecting sequencing reads and variants using IGV.
+- Reading variants in IGV and judging read-level evidence.
 
-## 19. Project Limitations
+---
 
-This is an educational, region-restricted analysis and not a complete clinical WES workflow.
+## ⚠️ Limitations
 
-- Only a selected 6.2 Mb region of chromosome 22 was analysed.
-- A chromosome-specific GRCh37 reference was used instead of the complete human reference genome.
-- FASTQ files were reconstructed from a regional BAM dataset, so some read pairs may have had mates outside the selected interval.
-- Mean depth over covered positions was approximately 5.62×, which is limited for reliable clinical interpretation.
-- Some ClinVar annotations were unavailable.
-- The workflow has not been clinically validated.
+- Only a 6.2 Mb region of chromosome 22 was analysed, using a chromosome-specific reference instead of the full genome.
+- FASTQ files were reconstructed from a regional BAM, so some read pairs may have mates outside the interval.
+- Mean depth over covered positions was about 5.62×, which is low. The DP ≥ 10 genotype filter likely explains the large drop from 3,368 PASS records to 253 final records.
+- No capture-target (BED) file was used, so on-target metrics could not be calculated.
+- Only dbSNP was used as known sites for BQSR (no known-indels file).
+- Hard-filter thresholds are standard GATK starting points and were not tuned.
+- INDEL ReadPosRankSum was unavailable for some records, so that filter could not be evaluated for them.
+- ClinVar changes over time, and some variants had no classification.
+- The workflow has not been clinically validated. Results must not be used for diagnosis or clinical decisions.
 
-The results should not be used for medical diagnosis or clinical decision-making.
+---
 
-## 20. Detailed Documentation
+## 🔮 Future Enhancements
 
-For further information, refer to:
+- Convert the pipeline to **Nextflow** (one process per step) for reproducibility.
+- Compare calls with the **GIAB NA12878 (HG001) truth set** to report precision and recall.
+- Add a known-indels resource for BQSR and a capture BED file for on-target metrics.
+- Use higher-coverage data or a full exome.
+- Add functional annotation with Ensembl VEP or GATK Funcotator, and gnomAD frequencies.
+- Provide Conda or Docker environments with pinned versions.
 
-- [Complete Project Documentation](docs/project_documentation.md)
-- [Workflow Diagram and Description](docs/workflow_diagram.md)
-- [Results Summary](docs/results_summary.md)
+---
 
-## 21. References
+## 📚 References and Resources
 
-- [GATK Documentation](https://gatk.broadinstitute.org/)
-- [SAMtools Documentation](https://www.htslib.org/)
-- [BCFtools Documentation](https://samtools.github.io/bcftools/)
-- [BWA](https://github.com/lh3/bwa)
-- [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
-- [fastp](https://github.com/OpenGene/fastp)
-- [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/)
-- [dbSNP](https://www.ncbi.nlm.nih.gov/snp/)
-- [IGV](https://igv.org/)
+GATK documentation · BWA · SAMtools · BCFtools · FastQC · fastp · MultiQC · ClinVar · dbSNP · IGV · 1000 Genomes Project · Genome in a Bottle (GIAB)
 
-## Author
+---
 
-Bioinformatics project focused on germline variant analysis and genomic data processing.
+## 👨‍🔬 Author
+
+**Krunal Parate**
+B.Tech Biomedical Engineering (Honors in Bioinformatics)
+Bioinformatics | Genomics | NGS Data Analysis
+
+GitHub: [Krunalparate123](https://github.com/Krunalparate123)
+
+---
+
+## 🤝 Contributions
+
+Suggestions and improvements are welcome. Feel free to open an issue or submit a pull request.
+
+## 📜 License
+
+A repository license has not yet been specified.
+
+## ⭐ Support
+
+If you find this repository useful, consider giving it a star.
+
+**Keywords:** WES, whole exome sequencing, germline variant calling, NA12878, GATK, HaplotypeCaller, BWA-MEM, SAMtools, BCFtools, ClinVar, dbSNP, IGV, SNP, INDEL, NGS, bioinformatics.
