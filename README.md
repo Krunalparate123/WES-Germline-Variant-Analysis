@@ -466,7 +466,14 @@ Some final variants carried a ClinVar identifier but no clinical significance, a
 
 ## 🖼️ IGV Visual Validation
 
-Screenshots of a homozygous variant, a heterozygous variant and BAM coverage are stored in `docs/images/`.
+### Homozygous variant
+![Homozygous variant](docs/images/igv_homozygous.png)
+
+### Heterozygous variant
+![Heterozygous variant](docs/images/igv_heterozygous.png)
+
+### BAM coverage and read alignment
+![BAM coverage](docs/images/bam_coverage.png)
 
 ---
 
